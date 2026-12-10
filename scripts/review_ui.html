@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nutrition5k · manifest v1 review</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #e3e1dc;
+    --accent: #2f5d8a; --keep: #2e7d4f; --drop: #b3392f; --unsure: #a87412;
+    --keep-bg: #e6f2ea; --drop-bg: #f7e4e1; --unsure-bg: #f6edd9; --accent-bg: #e4ecf4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161615; --panel: #1f1f1d; --ink: #ecebe7; --muted: #9a988f; --line: #33322f;
+      --accent: #7fa8d1; --keep: #6cc08e; --drop: #e47a6f; --unsure: #d9aa4f;
+      --keep-bg: #1d3226; --drop-bg: #3a221f; --unsure-bg: #36301f; --accent-bg: #1e2a37;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--ink); }
+  header { position: sticky; top: 0; z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line);
+           display: flex; align-items: center; gap: 24px; padding: 0 24px; }
+  header h1 { font-size: 15px; margin: 0; font-weight: 600; white-space: nowrap; }
+  nav { display: flex; gap: 2px; }
+  nav button { border: 0; background: none; color: var(--muted); font: inherit; padding: 16px 14px 14px;
+               border-bottom: 2px solid transparent; cursor: pointer; }
+  nav button.on { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+  nav .count { font-variant-numeric: tabular-nums; margin-left: 6px; font-size: 12px; color: var(--muted); }
+  nav .count.done { color: var(--keep); }
+  #saved { margin-left: auto; font-size: 12px; color: var(--muted); }
+  #saved.err { color: var(--drop); font-weight: 600; }
+  main { max-width: 1280px; margin: 0 auto; padding: 20px 24px 60px; }
+  .intro { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px;
+           margin-bottom: 16px; color: var(--muted); }
+  .intro b { color: var(--ink); }
+  .intro ul { margin: 6px 0 0; padding-left: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  .muted { color: var(--muted); }
+  .num { font-variant-numeric: tabular-nums; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 4px;
+           background: var(--accent-bg); color: var(--accent); margin-right: 4px; }
+  .badge.warn { background: var(--unsure-bg); color: var(--unsure); }
+  kbd { font: 11px ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-bottom-width: 2px;
+        border-radius: 4px; padding: 0 5px; color: var(--muted); }
+  .btn { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+         border-radius: 6px; padding: 7px 14px; cursor: pointer; }
+  .btn:hover { border-color: var(--muted); }
+  .btn.keep.on { background: var(--keep-bg); border-color: var(--keep); color: var(--keep); font-weight: 600; }
+  .btn.drop.on { background: var(--drop-bg); border-color: var(--drop); color: var(--drop); font-weight: 600; }
+  .btn.unsure.on { background: var(--unsure-bg); border-color: var(--unsure); color: var(--unsure); font-weight: 600; }
+  .btn.sel.on { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .seg { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+
+  /* dish review */
+  .toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .toolbar select { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line);
+                    background: var(--panel); color: var(--ink); }
+  .dish { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 0; overflow: hidden; }
+  .dish .photo { background: #000; display: flex; align-items: center; justify-content: center; min-height: 360px; }
+  .dish .photo img { width: 100%; display: block; }
+  .dish .photo .noimg { color: #aaa; padding: 40px; }
+  .dish .info { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+  .why { border-left: 3px solid var(--unsure); padding: 4px 0 4px 12px; }
+  .why p { margin: 2px 0; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .stat { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+  .stat .v { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+  td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.hi td { color: var(--drop); font-weight: 600; }
+  .ingr { max-height: 210px; overflow: auto; }
+  .decide { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .decide input { flex: 1; min-width: 160px; font: inherit; padding: 7px 10px; border: 1px solid var(--line);
+                  border-radius: 6px; background: var(--panel); color: var(--ink); }
+  .nav2 { display: flex; justify-content: space-between; align-items: center; padding: 10px 20px;
+          border-top: 1px solid var(--line); grid-column: 1 / -1; }
+  details.ref { font-size: 13px; }
+  details.ref summary { cursor: pointer; color: var(--accent); }
+  details.ref table td { padding: 3px 8px; }
+
+  /* lists */
+  .list .row { display: grid; align-items: center; gap: 12px; padding: 9px 16px; border-bottom: 1px solid var(--line); }
+  .list .row:last-child { border-bottom: 0; }
+  .list .row.changed { background: var(--accent-bg); }
+  .src .row { grid-template-columns: minmax(0, 1fr) 90px 90px auto; }
+  .mrg .row { grid-template-columns: minmax(0, 1fr) auto; }
+  .mrg .names b { font-weight: 600; }
+  .rules { margin-top: 14px; padding: 12px 16px; font: 12px ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+
+  /* pairs */
+  .pair { padding: 14px 16px; margin-bottom: 14px; }
+  .pair .imgs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pair img { width: 100%; border-radius: 4px; display: block; background: #000; }
+  .pair .lists { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 12px; margin: 8px 0 10px; }
+  .pair .lists span.new { color: var(--keep); font-weight: 600; }
+  .pair .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  @media (max-width: 900px) { .dish { grid-template-columns: 1fr; } .stats { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>manifest v1 review</h1>
+  <nav id="tabs"></nav>
+  <span id="saved">loading…</span>
+</header>
+<main id="main"></main>
+
+<script>
+const S = { tab: "dish", i: 0, filter: "todo", data: null };
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = (x, d = 1) => (Math.round(x * 10 ** d) / 10 ** d).toLocaleString();
+
+async function save(kind, payload) {
+  const el = $("#saved");
+  el.className = ""; el.textContent = "saving…";
+  try {
+    const r = await fetch("/api/save", { method: "POST", headers: { "Content-Type": "application/json" },
+                                         body: JSON.stringify({ kind, payload }) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error);
+    el.textContent = "saved ✓ " + new Date().toLocaleTimeString();
+  } catch (e) {
+    el.className = "err"; el.textContent = "NOT SAVED — is review_server.py still running? (" + e.message + ")";
+  }
+}
+
+// ------------------------------------------------------------------ tabs
+const TABS = [
+  ["dish", "Suspicious labels", () => [Object.keys(S.data.decisions.dish).length, S.data.dishes.length]],
+  ["source", "Protein source", () => [Object.keys(S.data.decisions.source).length, S.data.sources.length]],
+  ["merge", "Synonyms", () => [Object.keys(S.data.decisions.merge).length, S.data.merges.length]],
+  ["pair", "Same plate", () => [Object.keys(S.data.decisions.pair).length, S.data.pairs.length]],
+];
+function renderTabs() {
+  $("#tabs").innerHTML = TABS.map(([k, label, n]) => {
+    const [a, b] = n();
+    return `<button data-t="${k}" class="${S.tab === k ? "on" : ""}">${label}<span class="count ${a >= b ? "done" : ""}">${a}/${b}</span></button>`;
+  }).join("");
+  $("#tabs").querySelectorAll("button").forEach(b => b.onclick = () => { S.tab = b.dataset.t; render(); });
+}
+function render() { renderTabs(); ({ dish: renderDish, source: renderSource, merge: renderMerge, pair: renderPairs })[S.tab](); }
+
+// ------------------------------------------------------------------ 1. dishes
+const REF = [["chicken breast (cooked)", 31], ["beef / steak (cooked)", 26], ["pork (cooked)", 27], ["bacon (cooked)", 37],
+             ["fish / salmon (cooked)", "20–25"], ["egg / scrambled eggs", "10–13"], ["cheese", "20–35"], ["tofu", "8–15"],
+             ["bread / bagel", "9–11"], ["pasta / rice (cooked)", "2.5–5"], ["beans / lentils (cooked)", "8–9"],
+             ["nuts / almonds", "20"], ["vegetables / greens", "1–3"], ["fruit", "0.5–1"]];
+
+function dishList() {
+  const dec = S.data.decisions.dish;
+  return S.data.dishes.filter(d =>
+    S.filter === "all" ? true : S.filter === "todo" ? !dec[d.dish_id] :
+    S.filter === "r4" ? d.r4 : S.filter === "r5" ? d.r5 : S.filter === "test" ? d.split === "test" :
+    dec[d.dish_id]?.decision === S.filter);
+}
+function renderDish() {
+  const list = dishList();
+  if (S.i >= list.length) S.i = Math.max(0, list.length - 1);
+  const d = list[S.i], dec = d ? S.data.decisions.dish[d.dish_id] : null;
+  const total = S.data.dishes.length, done = Object.keys(S.data.decisions.dish).length;
+  const counts = { keep: 0, drop: 0, unsure: 0 };
+  Object.values(S.data.decisions.dish).forEach(v => counts[v.decision]++);
+
+  let html = `<div class="intro"><b>Goal:</b> find dishes whose label is clearly wrong, so the model doesn't learn from them.
+    We predict <b>protein</b>, so the question for each dish is: <b>is the protein amount believable for the food in the photo?</b>
+    <ul><li><b>Keep</b> if the photo matches the ingredient list and the protein looks plausible, even if the calorie number is off (calories aren't our target).</li>
+    <li><b>Drop</b> if the photo doesn't match the list (wrong or missing food, empty plate), or the protein is impossible (see the per-100 g column against the reference).</li>
+    <li><b>Unsure</b> if you can't tell. Those stay in and can be discussed with the team.</li></ul>
+    <span class="muted">Keys: <kbd>K</kbd> keep · <kbd>D</kbd> drop · <kbd>U</kbd> unsure · <kbd>←</kbd><kbd>→</kbd> previous / next. Each choice moves on to the next dish.</span></div>
+    <div class="toolbar">
+      <select id="flt">
+        ${[["todo", "Not decided yet"], ["all", "All 164"], ["r4", "R4 · calories mismatch"], ["r5", "R5 · protein density > 0.35"],
+           ["test", "Test-split dishes"], ["keep", "Marked keep"], ["drop", "Marked drop"], ["unsure", "Marked unsure"]]
+          .map(([v, l]) => `<option value="${v}" ${S.filter === v ? "selected" : ""}>${l}</option>`).join("")}
+      </select>
+      <span class="muted num">${list.length ? `${S.i + 1} of ${list.length} shown` : "nothing here"} · ${done}/${total} decided ·
+        <span style="color:var(--keep)">${counts.keep} keep</span> · <span style="color:var(--drop)">${counts.drop} drop</span> ·
+        <span style="color:var(--unsure)">${counts.unsure} unsure</span></span>
+    </div>`;
+
+  if (!d) {
+    html += `<div class="card" style="padding:40px;text-align:center">${done === total
+      ? "<b>All 164 dishes decided.</b> Next tab → Protein source." : "No dishes match this filter."}</div>`;
+    $("#main").innerHTML = html; $("#flt").onchange = e => { S.filter = e.target.value; S.i = 0; render(); }; return;
+  }
+
+  const why = [];
+  if (d.r4) why.push(`<p><span class="badge warn">R4</span>The label says <b class="num">${fmt(d.calories, 0)} kcal</b>, but its own protein, carbs and fat add up to
+    <b class="num">${fmt(d.atwater, 0)} kcal</b> (4·P + 4·C + 9·F). Something in the label is inconsistent.</p>`);
+  if (d.r5) why.push(`<p><span class="badge warn">R5</span>Protein is <b class="num">${fmt(d.density * 100, 0)} g per 100 g</b> of food.
+    Even chicken breast is only ~31 g/100 g, so &gt; 35 is suspicious.</p>`);
+  const ing = d.ingredients.slice().sort((a, b) => b[5] - a[5]);
+  const rows = ing.map(([n, g, kc, f, c, p]) => {
+    const per = g > 0 ? p / g * 100 : 0;
+    return `<tr class="${per > 35 && g >= 5 ? "hi" : ""}"><td>${esc(n)}</td><td class="r">${fmt(g, 0)}</td><td class="r">${fmt(p, 1)}</td>
+      <td class="r">${g > 0 ? fmt(per, 1) : "–"}</td><td class="r">${fmt(kc, 0)}</td></tr>`;
+  }).join("");
+
+  html += `<div class="card dish">
+    <div class="photo">${d.has_img ? `<img src="/img/${d.dish_id}" alt="overhead photo of ${d.dish_id}">` : `<div class="noimg">no image on disk</div>`}</div>
+    <div class="info">
+      <div><span class="badge">${d.split}</span><span class="muted num">${d.dish_id}</span>
+        ${d.split === "test" ? `<div class="muted" style="margin-top:6px;font-size:12px">Test dish: by the project rules, test is only cleaned for objective
+          reasons (R1–R3), so this verdict is recorded and its error can be reported separately, but the dish is <b>not removed</b>.</div>` : ""}</div>
+      <div class="why">${why.join("")}</div>
+      <div class="stats">
+        <div class="stat"><div class="v">${fmt(d.protein)} g</div><div class="k">protein</div></div>
+        <div class="stat"><div class="v">${fmt(d.mass, 0)} g</div><div class="k">mass</div></div>
+        <div class="stat"><div class="v">${fmt(d.calories, 0)}</div><div class="k">kcal (label)</div></div>
+        <div class="stat"><div class="v">${fmt(d.fat)} / ${fmt(d.carb)}</div><div class="k">fat / carb g</div></div>
+      </div>
+      <div class="ingr"><table><thead><tr><th>ingredient</th><th class="r">g</th><th class="r">protein g</th><th class="r">prot / 100 g</th><th class="r">kcal</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="5" class="muted">no ingredients listed</td></tr>`}</tbody></table></div>
+      <details class="ref"><summary>Typical protein per 100 g</summary><table>${REF.map(([n, v]) => `<tr><td>${n}</td><td class="r">${v}</td></tr>`).join("")}</table></details>
+      <div class="decide">
+        <span class="seg">
+          <button class="btn keep ${dec?.decision === "keep" ? "on" : ""}" data-v="keep">Keep <kbd>K</kbd></button>
+          <button class="btn drop ${dec?.decision === "drop" ? "on" : ""}" data-v="drop">Drop <kbd>D</kbd></button>
+          <button class="btn unsure ${dec?.decision === "unsure" ? "on" : ""}" data-v="unsure">Unsure <kbd>U</kbd></button>
+        </span>
+        <input id="note" placeholder="optional note (why?)" value="${esc(dec?.note || "")}">
+      </div>
+    </div>
+    <div class="nav2"><button class="btn" id="prev">← previous</button><span class="muted num">${S.i + 1} / ${list.length}</span><button class="btn" id="next">next →</button></div>
+  </div>`;
+  $("#main").innerHTML = html;
+  $("#flt").onchange = e => { S.filter = e.target.value; S.i = 0; render(); };
+  $("#prev").onclick = () => { S.i = Math.max(0, S.i - 1); render(); };
+  $("#next").onclick = () => { S.i = Math.min(list.length - 1, S.i + 1); render(); };
+  document.querySelectorAll(".decide .btn").forEach(b => b.onclick = () => decideDish(d, b.dataset.v));
+  $("#note").onchange = e => { const cur = S.data.decisions.dish[d.dish_id];
+    if (cur) { cur.note = e.target.value; save("dish", { dish_id: d.dish_id, split: d.split, ...cur }); } };
+}
+function decideDish(d, v) {
+  const note = $("#note")?.value || "";
+  const cur = S.data.decisions.dish[d.dish_id];
+  if (cur?.decision === v) { delete S.data.decisions.dish[d.dish_id]; save("dish", { dish_id: d.dish_id, decision: "" }); render(); return; }
+  S.data.decisions.dish[d.dish_id] = { decision: v, note };
+  save("dish", { dish_id: d.dish_id, split: d.split, decision: v, note });
+  if (S.filter !== "todo") S.i++;           // in "not decided" view the decided dish drops out of the list by itself
+  render();
+}
+
+// ------------------------------------------------------------------ 2. protein source
+function renderSource() {
+  const dec = S.data.decisions.source;
+  $("#main").innerHTML = `<div class="intro"><b>Goal:</b> for each ingredient that is the biggest protein contributor in some dish, choose its source.
+    This only affects the <b>subgroup analysis</b> (errors on animal vs plant protein dishes), not training.
+    The starting value comes from our keyword lists. Click to confirm it or change it. Changed rows are highlighted.
+    <ul><li><b>animal</b>: meat, fish, eggs, dairy. <b>plant</b>: legumes, grains, nuts, vegetables. <b>other</b>: mixed dishes where it's genuinely both (e.g. a sandwich) or unknown.</li>
+    <li>"deprecated" is a placeholder name and those dishes are already dropped (R3), so you can skip it.</li></ul></div>
+    <div class="card list src">
+      <div class="row muted" style="font-size:11px;text-transform:uppercase;letter-spacing:.04em"><span>ingredient</span><span class="num">dishes</span><span>keyword guess</span><span>your choice</span></div>
+      ${S.data.sources.map(s => { const v = dec[s.name]; return `<div class="row ${v && v !== s.assigned ? "changed" : ""}">
+        <span>${esc(s.name)}</span><span class="num muted">${s.n_dishes}</span><span class="muted">${s.assigned}</span>
+        <span class="seg">${["animal", "plant", "other"].map(o => `<button class="btn sel ${v === o ? "on" : ""}" data-n="${esc(s.name)}" data-v="${o}">${o}</button>`).join("")}</span></div>`; }).join("")}
+    </div>`;
+  document.querySelectorAll(".src .btn").forEach(b => b.onclick = () => {
+    const n = b.dataset.n, v = dec[n] === b.dataset.v ? "" : b.dataset.v;
+    if (v) dec[n] = v; else delete dec[n];
+    save("source", { name: n, source: v }); render();
+  });
+}
+
+// ------------------------------------------------------------------ 3. synonyms
+function mergeRules() {
+  const r = {};
+  for (const [k, d] of Object.entries(S.data.decisions.merge)) {
+    const [a, b] = k.split("|");
+    if (d === "b->a") r[b] = a; else if (d === "a->b") r[a] = b;
+  }
+  for (const k of Object.keys(r)) { const seen = new Set([k]); let v = r[k]; while (r[v] && !seen.has(v)) { seen.add(v); v = r[v]; } r[k] = v; }
+  return r;
+}
+function renderMerge() {
+  const dec = S.data.decisions.merge, rules = mergeRules();
+  $("#main").innerHTML = `<div class="intro"><b>Goal:</b> decide which ingredient names should count as the <b>same label</b> for the Top-30 ingredient task (Problem A).
+    Ask: <b>could someone tell them apart from the photo, and does the difference matter for protein?</b>
+    <ul><li>e.g. "chicken" vs "grilled chicken" look the same, so merge. "cheese" vs "cheese pizza" are different foods, so keep separate.</li>
+    <li>Merging changes which 30 ingredients make the list, so agree on these with whoever owns Problem A (P2).</li></ul></div>
+    <div class="card list mrg">
+      ${S.data.merges.map(m => { const k = `${m.a}|${m.b}`, v = dec[k]; return `<div class="row">
+        <span class="names"><b>${esc(m.a)}</b> <span class="muted">vs</span> <b>${esc(m.b)}</b></span>
+        <span class="seg">
+          <button class="btn sel ${v === "separate" ? "on" : ""}" data-k="${esc(k)}" data-v="separate">keep separate</button>
+          <button class="btn sel ${v === "b->a" ? "on" : ""}" data-k="${esc(k)}" data-v="b->a">label both "${esc(m.a)}"</button>
+          <button class="btn sel ${v === "a->b" ? "on" : ""}" data-k="${esc(k)}" data-v="a->b">label both "${esc(m.b)}"</button>
+        </span></div>`; }).join("")}
+    </div>
+    <div class="card rules"><span class="muted"># resulting configs/ingredient_merge.yaml</span>\n${Object.keys(rules).length
+      ? Object.entries(rules).sort().map(([a, b]) => `"${esc(a)}": "${esc(b)}"`).join("\n") : "(no merges yet)"}</div>`;
+  document.querySelectorAll(".mrg .btn").forEach(b => b.onclick = () => {
+    const k = b.dataset.k, [a, bb] = k.split("|"), v = dec[k] === b.dataset.v ? "" : b.dataset.v;
+    if (v) dec[k] = v; else delete dec[k];
+    save("merge", { a, b: bb, decision: v }); render();
+  });
+}
+
+// ------------------------------------------------------------------ 4. same plate
+function renderPairs() {
+  const dec = S.data.decisions.pair;
+  const yes = Object.values(dec).filter(v => v === "y").length, no = Object.values(dec).filter(v => v === "n").length;
+  $("#main").innerHTML = `<div class="intro"><b>Goal:</b> confirm the same-plate rule. Each pair was linked as <b>the same physical plate</b>
+    (left = earlier scan, right = later scan with food added; added ingredients are in <span style="color:var(--keep);font-weight:600">green</span>).
+    Answer <b>same plate</b> if it's the same plate and food, even if it was moved or rotated.
+    <div class="muted" style="margin-top:6px">So far: ${yes} yes · ${no} no</div></div>
+    ${S.data.pairs.map((p, i) => { const k = `${p.a}|${p.b}`, v = dec[k]; return `<div class="card pair">
+      <div class="head"><span class="muted num">#${i + 1} · ${p.a} → ${p.b} · ${p.gap_s}s apart</span>
+        <span class="seg"><button class="btn keep ${v === "y" ? "on" : ""}" data-k="${k}" data-v="y">same plate</button>
+          <button class="btn drop ${v === "n" ? "on" : ""}" data-k="${k}" data-v="n">different</button></span></div>
+      <div class="imgs"><img loading="lazy" src="/img/${p.a}" alt="earlier scan"><img loading="lazy" src="/img/${p.b}" alt="later scan"></div>
+      <div class="lists"><div class="muted">${p.ingr_a.map(([n, g]) => `${esc(n)} ${fmt(g, 0)}g`).join(" · ")}</div>
+        <div class="muted">${p.ingr_b.map(([n, g, isNew]) => isNew ? `<span class="new">+ ${esc(n)} ${fmt(g, 0)}g</span>` : `${esc(n)} ${fmt(g, 0)}g`).join(" · ")}</div></div>
+    </div>`; }).join("")}`;
+  document.querySelectorAll(".pair .btn").forEach(b => b.onclick = () => {
+    const k = b.dataset.k, [a, bb] = k.split("|"), v = dec[k] === b.dataset.v ? "" : b.dataset.v;
+    if (v) dec[k] = v; else delete dec[k];
+    save("pair", { a, b: bb, same_plate: v });
+    renderTabs(); b.parentElement.querySelectorAll(".btn").forEach(x => x.classList.toggle("on", x.dataset.v === v));
+    const c = $(".intro .muted", $("#main"));
+    c.textContent = `So far: ${Object.values(dec).filter(x => x === "y").length} yes · ${Object.values(dec).filter(x => x === "n").length} no`;
+  });
+}
+
+// ------------------------------------------------------------------ keys + boot
+document.addEventListener("keydown", e => {
+  if (S.tab !== "dish" || e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.metaKey || e.ctrlKey) return;
+  const list = dishList(), d = list[S.i];
+  const k = e.key.toLowerCase();
+  if (k === "arrowright") { S.i = Math.min(list.length - 1, S.i + 1); render(); }
+  else if (k === "arrowleft") { S.i = Math.max(0, S.i - 1); render(); }
+  else if (d && { k: "keep", d: "drop", u: "unsure" }[k]) decideDish(d, { k: "keep", d: "drop", u: "unsure" }[k]);
+});
+fetch("/api/state").then(r => r.json()).then(j => { S.data = j; $("#saved").textContent = "changes save automatically"; render(); })
+  .catch(e => { $("#main").innerHTML = `<div class="intro">Could not reach the review server: ${esc(e.message)}. Start it with <code>python scripts/review_server.py</code>.</div>`; });
+</script>
+</body>
+</html>
