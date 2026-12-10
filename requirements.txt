@@ -1,0 +1,5 @@
+# P4 dependencies; other members should extend this list.
+numpy
+pandas
+matplotlib
+torch
